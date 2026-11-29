@@ -221,6 +221,12 @@
       var tom = C.diffDays(x.d, t) === 1 ? ' 明天' : '';
       ev.push((x.next ? '下一个停药期 ' : '') + '<b>' + md(x.d) + '</b>' + tom + (x.off ? ' 开始停药休息' : ' 恢复用药'));
     });
+    // 建议去医院开药的日子:按「药只够吃几天时提醒开药」的设置推算(和手机上「去医院开药时间」同一个日期)
+    var rf = C.refillInfo(S, t);
+    if (rf && rf.items.length) {
+      var WDN = '日一二三四五六';
+      ev.push('建议<b>' + md(rf.day) + ' 周' + WDN.charAt(C.dparse(rf.day).getDay()) + '</b>去;这天' + rf.items.map(function (it) { return esc(it.drug.name) + '只够吃 ' + it.left.doseDays + ' 天'; }).join('、'));
+    }
     if (ev.length) h += '<div class="sub" style="color:var(--ink)">' + ev.join('<br>') + '</div>';
     h += '<div class="note" style="margin-top:14px">停药休息的日子不吃瑞波西利,所以不是整整 30 天都要吃;今天如果已经打卡,今天就不再算。</div><div class="lab" style="margin-top:0">要准备多少药(按今天起 30 天算)</div>';
     st.forEach(function (x) {
