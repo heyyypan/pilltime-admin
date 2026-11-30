@@ -30,6 +30,8 @@
       settings: {
         hint: '早饭后',
         alarmMode: true,
+        eveAlarm: true,    // 停药/恢复前一晚提醒用弹窗(关=普通通知)
+        refillAlarm: true, // 开药提醒用弹窗(关=普通通知)
         snoozeMin: 10,
         remindTime: '08:00',
         followMin: 15,
@@ -334,7 +336,7 @@
     // 今天的吃药提醒(即使时间已过也带上):手机关机/应用被清后,开机补提醒要用
     var td = null, dueT = dueDrugs(S, today);
     if (dueT.length && !isTaken(S, today)) td = { day: today, at: atTime(today, st.remindTime), text: remindText(S, today) };
-    return { today: td, followMin: st.followMin, followMax: st.followMax, alarmMode: st.alarmMode !== false, snoozeMin: st.snoozeMin || 10, alarms: alarms };
+    return { today: td, followMin: st.followMin, followMax: st.followMax, alarmMode: st.alarmMode !== false, eveAlarm: st.eveAlarm !== false, refillAlarm: st.refillAlarm !== false, snoozeMin: st.snoozeMin || 10, alarms: alarms };
   }
 
   // 桌面小组件快照:前 45 天到后 75 天每天的状态(ph 0 未开始/1 用药期/2 停药期;k 1 已打卡/0 没打/-1 不用吃/-2 首次使用前)
