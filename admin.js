@@ -215,19 +215,27 @@
     offs.forEach(function (x, k) { evs.push({ d: x, off: true, next: k > 0 }); });
     ons.forEach(function (x) { evs.push({ d: x, off: false }); });
     evs.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
-    var seenOn = false;
+    var seenOn = false, seenOff = false;
     evs.forEach(function (x) {
       if (!x.off) seenOn = true; else if (seenOn) x.next = true; // 恢复用药之后的停药期,都是「下一个停药期」
       var tom = C.diffDays(x.d, t) === 1 ? ' 明天' : '';
-      ev.push((x.next ? '下一个停药期 ' : '') + '<b>' + md(x.d) + '</b>' + tom + (x.off ? ' 开始停药休息' : ' 恢复用药'));
+      var nextOn = !x.off && seenOff; // 停药期之后再次恢复用药,是「下一个用药期」
+      if (x.off) seenOff = true;
+      ev.push((x.next ? '下一个停药期 ' : nextOn ? '下一个用药期 ' : '') + '<b class="dt">' + md(x.d) + '</b>' + tom + (x.off ? ' 开始停药休息' : ' 恢复用药'));
     });
+    // 今天在用药期时,最前面显示刚结束的上一个停药期(例如 11月24日至11月30日)
+    if (!C.phase(S, t).before && C.phase(S, t).on) {
+      var pe = null, ps = null, q;
+      for (i = 1; i <= 90; i++) { q = C.addDays(t, -i); ph = C.phase(S, q); if (ph.before) break; if (!pe) { if (!ph.on) pe = q; } else if (ph.on) break; else ps = q; if (pe && !ps) ps = pe; }
+      if (pe) ev.unshift('上一个停药期 <b class="dt">' + md(ps) + '至' + md(pe) + '</b>');
+    }
     // 建议去医院开药的日子:按「药只够吃几天时提醒开药」的设置推算(和手机上「去医院开药时间」同一个日期)
     var rf = C.refillInfo(S, t);
     if (rf && rf.items.length) {
       var WDN = '日一二三四五六';
-      ev.push('建议<b>' + md(rf.day) + ' 周' + WDN.charAt(C.dparse(rf.day).getDay()) + '</b> 去开药;这天' + rf.items.map(function (it) { return esc(it.drug.name) + '只够吃' + it.left.doseDays + '天'; }).join('、'));
+      ev.push('建议<b class="dt">' + md(rf.day) + ' 周' + WDN.charAt(C.dparse(rf.day).getDay()) + '</b> 去开药;这天' + rf.items.map(function (it) { return esc(it.drug.name) + '只够吃<b class="dt">' + it.left.doseDays + '天</b>'; }).join('、'));
     }
-    if (ev.length) h += '<div class="sub" style="color:var(--ink)">' + ev.join('<br>') + '</div>';
+    if (ev.length) h += '<div class="evl">' + ev.map(function (x) { return '<div class="evi"><span class="dot">·</span><span>' + x + '</span></div>'; }).join('') + '</div>';
     h += '<div class="note" style="margin-top:14px">停药休息的日子不吃瑞波西利,所以不是整整 30 天都要吃;今天如果已经打卡,今天就不再算。</div><div class="lab" style="margin-top:0">要准备多少药(按今天起 30 天算)</div>';
     st.forEach(function (x) {
       var n = need[x.id] || 0, rd = S.settings.refillDays; // 按「药只够吃几天时提醒开药」的设置判断:≤x 天要去开药,x+3 天内药量不足

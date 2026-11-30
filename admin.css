@@ -97,3 +97,9 @@ details{margin-top:12px;font-size:13px;color:var(--mute)}summary{cursor:pointer}
 .card.s .sub{font-size:15px}
 .need{text-align:right;font-size:14px;color:var(--mute);line-height:1.9}
 .need b{color:var(--ink);font-size:20px;font-weight:900;margin:0 2px}
+
+/* 未来一个月用药情况下面的事件列表:每条前面一个大粗圆点,日期和天数加大加粗 */
+.evl{margin-top:8px;color:var(--ink);font-size:14px;line-height:1.6}
+.evl .evi{display:flex;gap:6px;align-items:baseline;margin-top:2px}
+.evl .dot{font-size:26px;font-weight:900;line-height:1;flex:none}
+.evl b.dt{font-size:17px;font-weight:800}
