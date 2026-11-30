@@ -115,7 +115,7 @@
     // 周期
     if (ph.before) b = ['周期还没开始', 'p', cyc + ' 从 ' + md(S.settings.cycleStarts.slice().sort()[0] || t) + ' 开始'];
     else if (ph.on) b = [cyc + '·第<span class="nn">' + ph.cycleDay + '</span>天(用药期)', 'p', ev.offStart ? (C.diffDays(ev.offStart, t) === 1 ? '明天就是停药休息期哦(' + md(ev.offStart) + ')' : '还有 ' + C.diffDays(ev.offStart, t) + ' 天进入停药休息期(' + md(ev.offStart) + ')') : '用药期'];
-    else b = [cyc + '·停药期·第<span class="nn">' + (ph.cycleDay - S.settings.onDays) + '</span>天', 'g', ev.onStart ? md(ev.onStart) + ' 恢复用药(还有 ' + C.diffDays(ev.onStart, t) + ' 天)' : '停药期'];
+    else b = [cyc + '·停药期·第<span class="nn">' + (ph.cycleDay - S.settings.onDays) + '</span>天', 'g', ev.onStart ? md(ev.onStart) + (C.diffDays(ev.onStart, t) === 1 ? ' 明天' : '') + ' 恢复用药(还有 ' + C.diffDays(ev.onStart, t) + ' 天)' : '停药期'];
     // 拿药
     var st = C.drugStatuses(S, t), low = st.filter(function (x) { return x.tracked && x.low; }), tr = st.filter(function (x) { return x.tracked; });
     if (low.length) c = ['⚠ 需提前去医院开药', 'r', low.map(function (x) { return x.name + (x.doseDays ? '仅剩 ' + x.doseDays + ' 天药量' : '已经不够吃'); }).join(';')];
