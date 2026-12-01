@@ -100,6 +100,7 @@ details{margin-top:12px;font-size:13px;color:var(--mute)}summary{cursor:pointer}
 
 /* 未来一个月用药情况下面的事件列表:每条前面一个大粗圆点,日期和天数加大加粗 */
 .evl{margin-top:8px;color:var(--ink);font-size:14px;line-height:1.6}
-.evl .evi{display:flex;gap:6px;align-items:baseline;margin-top:2px}
-.evl .dot{font-size:26px;font-weight:900;line-height:1;flex:none}
+.evl .evi{display:flex;gap:7px;align-items:flex-start;margin-top:2px}
+.evl .dot{flex:none;display:flex;align-items:center;height:27px}
+.evl .dot i{width:7px;height:7px;border-radius:50%;background:var(--ink)}
 .evl b.dt{font-size:17px;font-weight:800}
