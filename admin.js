@@ -211,39 +211,34 @@
       h += '<div class="md ' + x.st + (x.d === t ? ' today' : '') + '"><b>' + Number(x.d.slice(8)) + '</b>' + mk + '</div>';
     });
     h += '</div><div class="legend"><span><i class="lg on"></i>用药</span><span><i class="lg off"></i>停药</span></div>';
-    var ev = [], evs = [];
-    offs.forEach(function (x, k) { evs.push({ d: x, off: true, next: k > 0 }); });
-    ons.forEach(function (x) { evs.push({ d: x, off: false }); });
-    evs.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
-    function runEnd(d0) { // 从 d0 起,同一阶段连续多少天(按实际日历算,最多看 120 天)
-      var on0 = C.phase(S, d0).on, e = d0, n = 1, k, q, p2;
-      for (k = 1; k < 120; k++) { q = C.addDays(d0, k); p2 = C.phase(S, q); if (p2.before || p2.on !== on0) break; e = q; n++; }
-      return { end: e, n: n };
+    var ev = [];
+    // 按实际日历把「上一段 / 当前这段 / 之后两段」(用药期、停药期交替)找出来
+    function runAt(d0) { // d0 所在阶段的起止日和天数(最多看 200 天);还没开始吃药返回 null
+      var p0 = C.phase(S, d0), a = d0, b = d0, n = 1, k, q, p2;
+      if (p0.before) return null;
+      for (k = 1; k < 200; k++) { q = C.addDays(d0, -k); p2 = C.phase(S, q); if (p2.before || p2.on !== p0.on) break; a = q; n++; }
+      for (k = 1; k < 200; k++) { q = C.addDays(d0, k); p2 = C.phase(S, q); if (p2.before || p2.on !== p0.on) break; b = q; n++; }
+      return { on: p0.on, a: a, b: b, n: n };
     }
-    var seenOn = false, seenOff = false;
-    evs.forEach(function (x) {
-      if (!x.off) seenOn = true; else if (seenOn) x.next = true; // 恢复用药之后的停药期,都是「下一个停药期」
-      var tom = C.diffDays(x.d, t) === 1 ? ' 明天' : '';
-      var nextOn = !x.off && seenOff; // 停药期之后再次恢复用药,是「下一个用药期」
-      if (x.off) seenOff = true;
-      var run = runEnd(x.d); // 这一段(停药期/用药期)的最后一天和天数
-      var wk = ' 周' + '日一二三四五六'.charAt(C.dparse(x.d).getDay());
-      if (tom) ev.push('明天 <b class="dt">' + md(x.d) + '</b>' + wk + (x.off ? ' 起停药休息' + run.n + '天' : ' 起恢复吃' + esc(C.cycNames(S))));
-      else if (x.off) ev.push((x.next ? '下一个停药期 ' : '') + (tom ? '明天 ' : '') + '从 <b class="dt">' + md(x.d) + '起~' + md(run.end) + '</b> 期间停药休息' + run.n + '天');
-      else if (nextOn) ev.push('下一个用药期 <b class="dt">' + md(x.d) + '起~' + md(run.end) + '</b>' + tom + ' 恢复吃' + esc(C.cycNames(S)));
-      else ev.push('<b class="dt">' + md(x.d) + '</b>' + tom + ' 恢复用药');
-    });
-    // 今天在用药期时,最前面显示刚结束的上一个停药期(例如 11月24日至11月30日)
-    if (!C.phase(S, t).before && C.phase(S, t).on) {
-      var pe = null, ps = null, q;
-      for (i = 1; i <= 90; i++) { q = C.addDays(t, -i); ph = C.phase(S, q); if (ph.before) break; if (!pe) { if (!ph.on) pe = q; } else if (ph.on) break; else ps = q; if (pe && !ps) ps = pe; }
-      if (pe) ev.unshift('上一个停药期 <b class="dt">' + md(ps) + '~' + md(pe) + '</b>');
+    var cyc = esc(C.cycNames(S)), cur = runAt(t), prevRun = null, r1, r2, nextStart, tmp;
+    if (cur) { prevRun = C.phase(S, C.addDays(cur.a, -1)).before ? null : runAt(C.addDays(cur.a, -1)); nextStart = C.addDays(cur.b, 1); }
+    else { // 周期还没开始:第一个用药期就是「接下来」
+      for (tmp = 1; tmp < 400 && C.phase(S, C.addDays(t, tmp)).before; tmp++) ;
+      nextStart = C.addDays(t, tmp);
     }
+    r1 = runAt(nextStart); r2 = r1 && runAt(C.addDays(r1.b, 1));
+    function runTxt(r, pre) { // 一段的文案:12月22日开始~12月28日 停药休息7天;明天开始的写成「12月22日 明天 开始停药休息7天」
+      var tom = C.diffDays(r.a, t) === 1;
+      return pre + '<b class="dt">' + md(r.a) + (tom ? '' : '开始~' + md(r.b)) + '</b>' + (tom ? ' 明天 开始' : ' ') + (r.on ? '恢复吃' + cyc : '停药休息' + r.n + '天');
+    }
+    if (prevRun) ev.push('上一个' + (prevRun.on ? '用药期 ' : '停药期 ') + '<b class="dt">' + md(prevRun.a) + '~' + md(prevRun.b) + '</b>');
+    if (r1) ev.push(runTxt(r1, ''));
+    if (r2) ev.push(runTxt(r2, r2.on ? '下一个用药期 ' : '下一个停药期 '));
     // 建议去医院开药的日子:按「药只够吃几天时提醒开药」的设置推算(和手机上「去医院开药时间」同一个日期)
     var rf = C.refillInfo(S, t);
     if (rf && rf.items.length) {
       var WDN = '日一二三四五六';
-      ev.push('建议<b class="dt">' + md(rf.day) + ' 周' + WDN.charAt(C.dparse(rf.day).getDay()) + '</b> 去开药;这天' + rf.items.map(function (it) { return esc(it.drug.name) + '只够吃<b class="dt">' + it.left.doseDays + '天</b>'; }).join('、'));
+      ev.push('建议 <b class="dt">' + md(rf.day) + ' 周' + WDN.charAt(C.dparse(rf.day).getDay()) + '</b> 去开药;这天' + rf.items.map(function (it) { return esc(it.drug.name) + '只够吃<b class="dt">' + it.left.doseDays + '天</b>'; }).join('、'));
     }
     if (ev.length) h += '<div class="evl">' + ev.map(function (x) { return '<div class="evi"><span class="dot"><i></i></span><span>' + x + '</span></div>'; }).join('') + '</div>';
     h += '<div class="note" style="margin-top:14px">停药休息的日子不吃瑞波西利,所以不是整整 30 天都要吃;今天如果已经打卡,今天就不再算。</div><div class="lab" style="margin-top:0">要准备多少药(按今天起 30 天算)</div>';
