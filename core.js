@@ -239,6 +239,22 @@
     return { day: best, items: items };
   }
 
+  // 开药提醒日(每种药一个):按计划吃药,“剩下的用药日数刚好 ≤ 提前天数”的那一天。
+  // 这一天由“药什么时候吃完”倒推,是固定的日期,不会因为今天变了而往后挪;已经过去的不再提醒(只提醒一次)。
+  function refillDayOf(S, drug, today) {
+    if (drug.stock == null) return null;
+    var from = isTaken(S, today) ? addDays(today, 1) : today;
+    var r = leftFrom(S, drug, from, drug.stock);
+    if (!r.runOut) return null;
+    var cnt = 0, d = addDays(r.runOut, -1);
+    for (var i = 0; i < 900; i++) {
+      if (isDue(S, drug, d)) cnt++;
+      if (cnt > S.settings.refillDays) return addDays(d, 1);
+      d = addDays(d, -1);
+    }
+    return null;
+  }
+
   function firstLowDay(S, today) {
     var r = refillInfo(S, today);
     return r ? r.day : null;
@@ -293,7 +309,16 @@
   function buildPlan(S, now, horizon) {
     horizon = horizon || 30;
     var st = S.settings, today = dstr(new Date(now)), alarms = [];
-    var low = lowDays(S, today, horizon);
+    // 开药提醒:每种药只在“该开药”那一天提醒一次(同一天到的合在一条里),过了就不再提醒
+    var refillBy = {}, from0 = isTaken(S, today) ? addDays(today, 1) : today;
+    S.drugs.forEach(function (drug) {
+      var R = refillDayOf(S, drug, today);
+      if (!R || R < today || diffDays(R, today) > horizon) return;
+      var stock = drug.stock, dd = from0;
+      while (dd < R) { if (isDue(S, drug, dd)) stock = Math.max(0, stock - drug.qty); dd = addDays(dd, 1); }
+      var left = leftFrom(S, drug, R < from0 ? from0 : R, stock);
+      (refillBy[R] = refillBy[R] || []).push({ drug: drug, left: left, stock: stock });
+    });
     for (var i = 0; i <= horizon; i++) {
       var d = addDays(today, i), at;
 
@@ -322,10 +347,10 @@
         }
       }
 
-      if (low[d]) {
+      if (refillBy[d]) {
         at = atTime(d, st.refillTime);
         if (at > now) {
-          var lines = low[d].map(function (x) {
+          var lines = refillBy[d].map(function (x) {
             if (x.left.doseDays === 0) return x.drug.name + '已经不够吃了';
             return x.drug.name + '还剩' + x.stock + '粒' + (x.left.runOut ? '，约' + mdText(x.left.runOut) + '用完' : '');
           });
