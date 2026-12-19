@@ -354,7 +354,7 @@
             if (x.left.doseDays === 0) return x.drug.name + '已经不够吃了';
             return x.drug.name + '还剩' + x.stock + '粒' + (x.left.runOut ? '，约' + mdText(x.left.runOut) + '用完' : '');
           });
-          alarms.push({ id: 'refill:' + d, kind: 'refill', day: d, at: at, title: '💊 药快吃完，该去开药啦', text: lines.join('\n') + '\n请提前挂号。' });
+          alarms.push({ id: 'refill:' + d, kind: 'refill', day: d, at: at, title: '💊 ' + refillBy[d].map(function (x) { return x.drug.name; }).join('、') + (refillBy[d].length > 1 ? '药量都不够' : '药量不够') + '，需要拿药', text: lines.join('\n') + '\n请提前挂号。' });
         }
       }
     }
